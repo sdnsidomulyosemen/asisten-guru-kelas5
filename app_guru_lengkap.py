@@ -1,0 +1,101 @@
+import streamlit as st
+import pypdf
+import io
+import google.generativeai as genai
+from google.api_core.exceptions import ResourceExhausted
+
+st.set_page_config(
+    page_title="Asisten Guru Kelas 5 SD - Otomatis AI",
+    page_icon="🎒",
+    layout="wide"
+)
+
+# Tampilan CSS Modern
+st.markdown("""
+<style>
+    .main-title { font-size: 32px; font-weight: bold; color: #2E5B88; text-align: center; margin-bottom: 5px; }
+    .subtitle { font-size: 16px; color: #555555; text-align: center; margin-bottom: 25px; }
+    .section-header { font-size: 22px; font-weight: bold; color: #2E5B88; border-left: 5px solid #4A90E2; padding-left: 10px; margin-top: 20px; margin-bottom: 15px; }
+    .card { background-color: #F4F7FA; padding: 20px; border-radius: 10px; border: 1px solid #E1E8ED; margin-bottom: 15px; }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown('<div class="main-title">🎒 Asisten Guru Kelas 5 - Bedah Buku AI</div>', unsafe_allow_html=True)
+st.markdown('<div class="subtitle">Aplikasi Otomatis Pembuat Rangkuman & Bank Soal Berbasis AI Google Gemini</div>', unsafe_allow_html=True)
+
+# INPUT API KEY DI SIDEBAR
+st.sidebar.header("🔑 Konfigurasi AI")
+api_key = st.sidebar.text_input("Masukkan Gemini API Key Anda:", type="password")
+
+if not api_key:
+    st.info("👋 Selamat datang! Untuk memulai, silakan masukkan **Gemini API Key** Anda di sidebar sebelah kiri terlebih dahulu.")
+else:
+    # Set konfigurasi Gemini AI
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel('gemini-2.5-flash')
+
+    # UPLOAD BUKU PELAJARAN (PDF)
+    uploaded_file = st.file_uploader("📁 Langkah 1: Upload Buku Pelajaran Kelas 5 (Format .pdf)", type=["pdf"])
+
+    if uploaded_file is not None:
+        file_name = uploaded_file.name
+        
+        # Proses Membaca Teks PDF Langsung
+        with st.spinner("Sedang membaca teks dari buku PDF Anda..."):
+            pdf_reader = pypdf.PdfReader(io.BytesIO(uploaded_file.read()))
+            full_text = ""
+            max_pages = len(pdf_reader.pages)
+            for page_num in range(max_pages):
+                page_text = pdf_reader.pages[page_num].extract_text()
+                if page_text:
+                    full_text += page_text
+        
+        st.success(f"✔️ Berhasil mengekstrak materi dari file: **{file_name}** ({max_pages} Halaman).")
+        
+        # MENU UTAMA TAB
+        tab_summary, tab_quiz, tab_remedial = st.tabs([
+            "📌 1. Hasil Rangkuman Per BAB", 
+            "📝 2. Bank Soal Otomatis (30 PG, 10 Isian, 5 Uraian)", 
+            "🎯 3. Paket Remedial & Pengayaan"
+        ])
+        
+        # TAB 1: RANGKUMAN
+        with tab_summary:
+            st.markdown('<div class="section-header">📖 Rangkuman Hasil Bedah Buku oleh AI</div>', unsafe_allow_html=True)
+            if st.button("✨ Jalankan AI: Buat Rangkuman per BAB"):
+                with st.spinner("AI sedang membedah materi dan menyusun rangkuman..."):
+                    try:
+                        prompt = f"Berdasarkan materi buku pelajaran SD kelas 5 berikut, pisahkan isi materi menjadi BAB-BAB yang jelas dan buatkan rangkuman esensial yang mudah dipahami anak SD untuk masing-masing BAB tersebut:\n\n{full_text[:30000]}"
+                        response = model.generate_content(prompt)
+                        st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
+                        st.download_button("📥 Download Hasil Rangkuman (.txt)", response.text, file_name="Rangkuman_Buku_Kelas5.txt")
+                    except ResourceExhausted:
+                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+
+        # TAB 2: BANK SOAL
+        with tab_quiz:
+            st.markdown('<div class="section-header">📝 Pembuatan Bank Soal Otomatis</div>', unsafe_allow_html=True)
+            if st.button("🚀 Jalankan AI: Generate Bank Soal Lengkap"):
+                with st.spinner("AI sedang merumuskan 30 Soal PG, 10 Isian, dan 5 Uraian..."):
+                    try:
+                        prompt = f"Berdasarkan materi buku SD kelas 5 ini, buatkan bank soal lengkap dengan rincian: 30 soal pilihan ganda (beserta pilihan A,B,C,D dan kunci jawaban), 10 soal isian singkat (beserta kunci jawaban), dan 5 soal uraian/essai (beserta pedoman penskoran guru). Sesuaikan bahasanya untuk anak kelas 5 SD:\n\n{full_text[:30000]}"
+                        response = model.generate_content(prompt)
+                        st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
+                        st.download_button("📥 Download Bank Soal Lengkap (.txt)", response.text, file_name="Bank_Soal_Lengkap_Kelas5.txt")
+                    except ResourceExhausted:
+                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+
+        # TAB 3: REMEDIAL & PENGAYAAN
+        with tab_remedial:
+            st.markdown('<div class="section-header">🎯 Soal Referensi Remedial & Pengayaan</div>', unsafe_allow_html=True)
+            if st.button("🔍 Jalankan AI: Buat Soal Remedial & Pengayaan"):
+                with st.spinner("AI sedang merancang program diferensiasi..."):
+                    try:
+                        prompt = f"Berdasarkan materi buku SD kelas 5 ini, buatkan referensi soal program remedial (soal pemahaman dasar/mudah) dan soal program pengayaan (soal tantangan bernalar tinggi/HOTS) masing-masing minimal 5 soal untuk kebutuhan remedial dan pengayaan siswa kelas 5 SD:\n\n{full_text[:30000]}"
+                        response = model.generate_content(prompt)
+                        st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
+                        st.download_button("📥 Download Paket Remedial Pengayaan (.txt)", response.text, file_name="Remedial_Pengayaan_Kelas5.txt")
+                    except ResourceExhausted:
+                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+    else:
+        st.info("👋 Hubungkan Kunci AI Berhasil. Silakan unggah file buku pelajaran kelas 5 format .pdf di atas untuk membedah halaman materi.")
