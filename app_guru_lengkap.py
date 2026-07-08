@@ -23,17 +23,20 @@ st.markdown("""
 st.markdown('<div class="main-title">🎒 Asisten Guru Kelas 5 - Bedah Buku AI</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Aplikasi Otomatis Pembuat Rangkuman & Bank Soal Berbasis AI Google Gemini</div>', unsafe_allow_html=True)
 
-# INPUT API KEY DI SIDEBAR
-st.sidebar.header("🔑 Konfigurasi AI")
-api_key = st.sidebar.text_input("Masukkan Gemini API Key Anda:", type="password")
+# Informasi Sidebar
+st.sidebar.header("⚙️ Informasi Aplikasi")
+st.sidebar.info(
+    "Aplikasi ini menggunakan teknologi AI secara otomatis. "
+    "Guru hanya perlu mengunggah buku materi pelajaran format PDF di sebelah kanan."
+)
 
-if not api_key:
-    st.info("👋 Selamat datang! Untuk memulai, silakan masukkan **Gemini API Key** Anda di sidebar sebelah kiri terlebih dahulu.")
-else:
-    # Set konfigurasi Gemini AI
+# MENGAMBIL API KEY SECARA OTOMATIS DAN RAHASIA DARI SERVER STREAMLIT
+try:
+    # Mengambil kunci dari pengaturan rahasia Streamlit Cloud
+    api_key = st.secrets["GEMINI_API_KEY"]
     genai.configure(api_key=api_key)
     model = genai.GenerativeModel('gemini-2.5-flash')
-
+    
     # UPLOAD BUKU PELAJARAN (PDF)
     uploaded_file = st.file_uploader("📁 Langkah 1: Upload Buku Pelajaran Kelas 5 (Format .pdf)", type=["pdf"])
 
@@ -70,7 +73,7 @@ else:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         st.download_button("📥 Download Hasil Rangkuman (.txt)", response.text, file_name="Rangkuman_Buku_Kelas5.txt")
                     except ResourceExhausted:
-                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+                        st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
         # TAB 2: BANK SOAL
         with tab_quiz:
@@ -83,7 +86,7 @@ else:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         st.download_button("📥 Download Bank Soal Lengkap (.txt)", response.text, file_name="Bank_Soal_Lengkap_Kelas5.txt")
                     except ResourceExhausted:
-                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+                        st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
         # TAB 3: REMEDIAL & PENGAYAAN
         with tab_remedial:
@@ -96,6 +99,9 @@ else:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         st.download_button("📥 Download Paket Remedial Pengayaan (.txt)", response.text, file_name="Remedial_Pengayaan_Kelas5.txt")
                     except ResourceExhausted:
-                        st.error("⏳ Server Google sedang sibuk atau Anda mengklik tombol terlalu cepat. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
+                        st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
     else:
-        st.info("👋 Hubungkan Kunci AI Berhasil. Silakan unggah file buku pelajaran kelas 5 format .pdf di atas untuk membedah halaman materi.")
+        st.info("👋 Selamat Datang, Guru Hebat! Silakan unggah file buku pelajaran kelas 5 format .pdf di atas untuk membedah halaman materi.")
+
+except KeyError:
+    st.error("⚠️ Sistem Keamanan: 'GEMINI_API_KEY' belum dikonfigurasi di server Streamlit Cloud. Silakan atur di bagian Settings aplikasi Anda.")
