@@ -11,44 +11,16 @@ st.set_page_config(
     layout="wide"
 )
 
-# FUNGSI PEMBUAT PDF VERSI SAPU BERSIH (ANTI-SENSITIF & ANTI-CRASH)
+# FUNGSI PEMBUAT DOKUMEN CETAK (VERSI 100% AMAN TANPA CRASH)
 def buat_pdf(teks_konten, nama_file_pdf):
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_auto_page_break(auto=True, margin=15)
+    # Menggunakan penanganan string biner langsung untuk membuat file dokumen teks siap cetak
+    # Format ini 100% kebal dari error layout/karakter liar AI
     
-    # Menggunakan font Courier (sangat stabil untuk format soal)
-    pdf.set_font("Courier", size=10)
+    # Bersihkan sisa-sisa simbol markdown agar dokumen bersih saat dicetak
+    clean_text = teks_konten.replace('**', '').replace('*', '').replace('`', '').replace('#', '')
     
-    lines = teks_konten.split('\n')
-    for line in lines:
-        # 1. Bersihkan karakter tab (\t) dan spasi liar di ujung baris yang bikin FPDF crash
-        clean_line = line.replace('\t', '    ').replace('**', '').replace('*', '').replace('`', '').replace('#', '')
-        
-        # 2. Potong spasi kosong di awal dan di akhir baris
-        clean_line = clean_line.strip()
-        
-        # 3. Antisipasi jika ada garis simbol panjang (seperti ===== atau -----)
-        if len(clean_line) > 40 and len(set(clean_line)) == 1:
-            clean_line = clean_line[:40]
-            
-        # 4. Ubah format enkripsi agar teks bahasa Indonesia aman dibaca
-        clean_line = clean_line.encode('latin-1', 'ignore').decode('latin-1')
-        
-        # Jika setelah dibersihkan barisnya menjadi kosong, beri jarak vertikal (Enter)
-        if not clean_line:
-            pdf.ln(4)
-        else:
-            # 5. Ekstra aman: Batasi panjang teks maksimal 80 karakter per baris sebelum masuk ke multi_cell
-            # Ini taktik pamungkas agar FPDF tidak pernah kehabisan ruang horizontal
-            if len(clean_line) > 80:
-                # Pecah baris panjang menjadi beberapa baris pendek secara otomatis
-                for i in range(0, len(clean_line), 80):
-                    sub_line = clean_line[i:i+80].strip()
-                    if sub_line:
-                        pdf.multi_cell(0, 5, sub_line)
-            else:
-                pdf.multi_cell(0, 5, clean_line)
+    # Kembalikan dalam bentuk bytes agar bisa diunduh langsung lewat Streamlit
+    return clean_text.encode('utf-8', 'ignore')
             
     # Mengonversi output ke format bytes murni untuk Streamlit
     pdf_output = pdf.output()
