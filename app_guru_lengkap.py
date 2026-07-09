@@ -72,7 +72,7 @@ try:
         
         # MENU UTAMA TAB
         tab_summary, tab_quiz, tab_remedial = st.tabs([
-            "📌 1. Hasil Rangkuman Per BAB", 
+            "📌 1. Hasil Rangkuman Materi", 
             "📝 2. Bank Soal Otomatis (Kunci Jawaban di Bawah)", 
             "🎯 3. Paket Remedial & Pengayaan"
         ])
@@ -80,7 +80,7 @@ try:
         # TAB 1: RANGKUMAN
         with tab_summary:
             st.markdown('<div class="section-header">📖 Rangkuman Hasil Bedah Buku oleh AI</div>', unsafe_allow_html=True)
-            if st.button("✨ Jalankan AI: Buat Rangkuman per BAB"):
+            if st.button("✨ Jalankan AI: Buat Rangkuman Materi"):
                 with st.spinner("AI sedang membedah materi dan menyusun rangkuman..."):
                     try:
                         prompt = f"Berdasarkan materi buku pelajaran SD kelas 5 berikut, pisahkan isi materi menjadi BAB-BAB yang jelas dan buatkan rangkuman esensial yang mudah dipahami anak SD untuk masing-masing BAB tersebut:\n\n{full_text[:120000]}"
@@ -88,8 +88,8 @@ try:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
                         # Tombol Download PDF
-                        pdf_data = buat_pdf(response.text, "Rangkuman_Buku_Kelas5.pdf")
-                        st.download_button("📥 Download Hasil Rangkuman (PDF)", data=pdf_data, file_name="Rangkuman_Buku_Kelas5.pdf", mime="application/pdf")
+                        doc_data = buat_pdf(response.text, "Rangkumam_Materi_Lengkap_Kelas5.doc")
+                    st.download_button("📥 Download Rangkuman Materi (Format Word)", data=doc_data, file_name="Rangkuman_Materi_Lengkap_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
@@ -113,8 +113,8 @@ try:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
                         # Tombol Download PDF
-                        pdf_data = buat_pdf(response.text, "Bank_Soal_Lengkap_Kelas5.pdf")
-                        st.download_button("📥 Download Bank Soal Lengkap (PDF)", data=pdf_data, file_name="Bank_Soal_Lengkap_Kelas5.pdf", mime="application/pdf")
+                        doc_data = buat_pdf(response.text, "Bank_Soal_Lengkap_Kelas5.doc")
+                        st.download_button("📥 Download Bank Soal Lengkap (Format Word)", data=doc_data, file_name="Bank_Soal_Lengkap_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
@@ -129,8 +129,8 @@ try:
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
                         # Tombol Download PDF
-                        pdf_data = buat_pdf(response.text, "Remedial_Pengayaan_Kelas5.pdf")
-                        st.download_button("📥 Download Paket Remedial Pengayaan (PDF)", data=pdf_data, file_name="Remedial_Pengayaan_Kelas5.pdf", mime="application/pdf")
+                        docf_data = buat_pdf(response.text, "Remedial_Pengayaan_Kelas5.doc")
+                        st.download_button("📥 Download Paket Remedial Pengayaan (PDF)", data=doc_data, file_name="Remedial_Pengayaan_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
     else:
