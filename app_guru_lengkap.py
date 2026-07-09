@@ -11,35 +11,37 @@ st.set_page_config(
     layout="wide"
 )
 
-# FUNGSI PEMBUAT PDF YANG SUDAH DIPERBAIKI (ANTI-CRASH)
+# FUNGSI PEMBUAT PDF YANG SUDAH DIPERBAIKI TOTAL (FORMAT BYTES UNTUK STREAMLIT)
 def buat_pdf(teks_konten, nama_file_pdf):
     pdf = FPDF()
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
     
-    # Menggunakan font Courier (lebih aman untuk format teks & bank soal)
+    # Menggunakan font Courier (sangat aman untuk format teks & bank soal)
     pdf.set_font("Courier", size=10)
     
     lines = teks_konten.split('\n')
     for line in lines:
-        # 1. Bersihkan simbol markdown tebal/miring
+        # 1. Bersihkan simbol markdown tebal/miring/header
         clean_line = line.replace('**', '').replace('*', '').replace('`', '').replace('#', '')
         
-        # 2. ANTISIPASI EROR: Jika ada baris simbol panjang (seperti =====), potong maksimal 40 karakter agar muat di kertas
+        # 2. Antisipasi eror horizontal space overflow: potong simbol berulang panjang
         if len(clean_line) > 40 and len(set(clean_line.strip())) == 1:
             clean_line = clean_line[:40]
             
         # 3. Encode ke latin-1 untuk menghindari karakter aneh yang tidak dikenali
         clean_line = clean_line.encode('latin-1', 'ignore').decode('latin-1')
         
-        # Jika baris kosong, beri jarak vertikal
+        # Jika baris kosong, beri jarak vertikal sedikit
         if not clean_line.strip():
             pdf.ln(4)
         else:
-            # Menggunakan cell biasa dengan ln=True agar otomatis ganti baris dan aman dari overflow horizontal
+            # Menggunakan cell biasa dengan ln=True agar otomatis ganti baris
             pdf.cell(0, 5, clean_line, ln=True)
             
-    return pdf.output()
+    # PERBAIKAN UTAMA: Mengonversi output FPDF menjadi bentuk bytes mentah (bytearray)
+    pdf_output = pdf.output()
+    return bytes(pdf_output)
 
 # Tampilan CSS Modern
 st.markdown("""
