@@ -3,7 +3,6 @@ import pypdf
 import io
 import google.generativeai as genai
 from google.api_core.exceptions import ResourceExhausted
-from fpdf import FPDF
 
 st.set_page_config(
     page_title="Asisten Guru Kelas 5 SD - Otomatis AI",
@@ -11,20 +10,10 @@ st.set_page_config(
     layout="wide"
 )
 
-# FUNGSI PEMBUAT DOKUMEN CETAK (VERSI 100% AMAN TANPA CRASH)
-def buat_pdf(teks_konten, nama_file_pdf):
-    # Menggunakan penanganan string biner langsung untuk membuat file dokumen teks siap cetak
-    # Format ini 100% kebal dari error layout/karakter liar AI
-    
-    # Bersihkan sisa-sisa simbol markdown agar dokumen bersih saat dicetak
+# FUNGSI PEMBUAT DOKUMEN WORD (100% AMAN & BEBAS EROR)
+def buat_doc(teks_konten):
     clean_text = teks_konten.replace('**', '').replace('*', '').replace('`', '').replace('#', '')
-    
-    # Kembalikan dalam bentuk bytes agar bisa diunduh langsung lewat Streamlit
     return clean_text.encode('utf-8', 'ignore')
-            
-    # Mengonversi output ke format bytes murni untuk Streamlit
-    pdf_output = pdf.output()
-    return bytes(pdf_output)
 
 # Tampilan CSS Modern
 st.markdown("""
@@ -72,7 +61,7 @@ try:
         
         # MENU UTAMA TAB
         tab_summary, tab_quiz, tab_remedial = st.tabs([
-            "📌 1. Hasil Rangkuman Materi", 
+            "📌 1. Hasil Rangkuman Per BAB", 
             "📝 2. Bank Soal Otomatis (Kunci Jawaban di Bawah)", 
             "🎯 3. Paket Remedial & Pengayaan"
         ])
@@ -80,16 +69,17 @@ try:
         # TAB 1: RANGKUMAN
         with tab_summary:
             st.markdown('<div class="section-header">📖 Rangkuman Hasil Bedah Buku oleh AI</div>', unsafe_allow_html=True)
-            if st.button("✨ Jalankan AI: Buat Rangkuman Materi"):
+            if st.button("✨ Jalankan AI: Buat Rangkuman per BAB"):
                 with st.spinner("AI sedang membedah materi dan menyusun rangkuman..."):
                     try:
                         prompt = f"Berdasarkan materi buku pelajaran SD kelas 5 berikut, pisahkan isi materi menjadi BAB-BAB yang jelas dan buatkan rangkuman esensial yang mudah dipahami anak SD untuk masing-masing BAB tersebut:\n\n{full_text[:120000]}"
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
-                        # Tombol Download PDF
-                        doc_data = buat_pdf(response.text, "Rangkumam_Materi_Lengkap_Kelas5.doc")
-                    st.download_button("📥 Download Rangkuman Materi (Format Word)", data=doc_data, file_name="Rangkuman_Materi_Lengkap_Kelas5.doc", mime="application/msword")
+                        # Tombol Download Word
+                        doc_data = buat_doc(response.text)
+                        st.sidebar.success("Rangkuman Berhasil Dibuat!")
+                        st.download_button("📥 Download Rangkuman Materi (Format Word)", data=doc_data, file_name="Rangkuman_Materi_Lengkap_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
@@ -112,8 +102,8 @@ try:
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
-                        # Tombol Download PDF
-                        doc_data = buat_pdf(response.text, "Bank_Soal_Lengkap_Kelas5.doc")
+                        # Tombol Download Word
+                        doc_data = buat_doc(response.text)
                         st.download_button("📥 Download Bank Soal Lengkap (Format Word)", data=doc_data, file_name="Bank_Soal_Lengkap_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
@@ -128,9 +118,9 @@ try:
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
                         
-                        # Tombol Download PDF
-                        docf_data = buat_pdf(response.text, "Remedial_Pengayaan_Kelas5.doc")
-                        st.download_button("📥 Download Paket Remedial Pengayaan (PDF)", data=doc_data, file_name="Remedial_Pengayaan_Kelas5.doc", mime="application/msword")
+                        # Tombol Download Word
+                        doc_data = buat_doc(response.text)
+                        st.download_button("📥 Download Paket Remedial Pengayaan (Format Word)", data=doc_data, file_name="Remedial_Pengayaan_Kelas5.doc", mime="application/msword")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
     else:
