@@ -11,34 +11,44 @@ st.set_page_config(
     layout="wide"
 )
 
-# FUNGSI PEMBUAT PDF DENGAN OTOMATIS TURUN BARIS (ANTI TERPOTONG & LURUS)
+# FUNGSI PEMBUAT PDF VERSI SAPU BERSIH (ANTI-SENSITIF & ANTI-CRASH)
 def buat_pdf(teks_konten, nama_file_pdf):
     pdf = FPDF()
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
     
-    # Menggunakan font Courier (sangat stabil untuk teks soal ujian)
+    # Menggunakan font Courier (sangat stabil untuk format soal)
     pdf.set_font("Courier", size=10)
     
     lines = teks_konten.split('\n')
     for line in lines:
-        # 1. Bersihkan simbol markdown agar teks bersih
-        clean_line = line.replace('**', '').replace('*', '').replace('`', '').replace('#', '')
+        # 1. Bersihkan karakter tab (\t) dan spasi liar di ujung baris yang bikin FPDF crash
+        clean_line = line.replace('\t', '    ').replace('**', '').replace('*', '').replace('`', '').replace('#', '')
         
-        # 2. Antisipasi garis pembatas yang terlalu panjang (misal ====) agar tidak error
-        if len(clean_line) > 40 and len(set(clean_line.strip())) == 1:
+        # 2. Potong spasi kosong di awal dan di akhir baris
+        clean_line = clean_line.strip()
+        
+        # 3. Antisipasi jika ada garis simbol panjang (seperti ===== atau -----)
+        if len(clean_line) > 40 and len(set(clean_line)) == 1:
             clean_line = clean_line[:40]
             
-        # 3. Ubah format enkripsi agar mendukung teks bahasa Indonesia umum
+        # 4. Ubah format enkripsi agar teks bahasa Indonesia aman dibaca
         clean_line = clean_line.encode('latin-1', 'ignore').decode('latin-1')
         
-        # Jika baris tersebut kosong, beri jarak enter vertikal
-        if not clean_line.strip():
+        # Jika setelah dibersihkan barisnya menjadi kosong, beri jarak vertikal (Enter)
+        if not clean_line:
             pdf.ln(4)
         else:
-            # PERBAIKAN UTAMA: Menggunakan multi_cell dengan lebar penuh (0) dan tinggi baris (5)
-            # Ini akan membuat kalimat yang panjang otomatis melipat ke bawah dengan rapi
-            pdf.multi_cell(0, 5, clean_line)
+            # 5. Ekstra aman: Batasi panjang teks maksimal 80 karakter per baris sebelum masuk ke multi_cell
+            # Ini taktik pamungkas agar FPDF tidak pernah kehabisan ruang horizontal
+            if len(clean_line) > 80:
+                # Pecah baris panjang menjadi beberapa baris pendek secara otomatis
+                for i in range(0, len(clean_line), 80):
+                    sub_line = clean_line[i:i+80].strip()
+                    if sub_line:
+                        pdf.multi_cell(0, 5, sub_line)
+            else:
+                pdf.multi_cell(0, 5, clean_line)
             
     # Mengonversi output ke format bytes murni untuk Streamlit
     pdf_output = pdf.output()
