@@ -11,23 +11,34 @@ st.set_page_config(
     layout="wide"
 )
 
-# Fungsi pembantu untuk membuat PDF yang mendukung karakter teks umum
+# FUNGSI PEMBUAT PDF YANG SUDAH DIPERBAIKI (ANTI-CRASH)
 def buat_pdf(teks_konten, nama_file_pdf):
     pdf = FPDF()
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.set_font("Arial", size=11)
     
-    # Memisahkan teks per baris
+    # Menggunakan font Courier (lebih aman untuk format teks & bank soal)
+    pdf.set_font("Courier", size=10)
+    
     lines = teks_konten.split('\n')
     for line in lines:
-        # Membersihkan karakter khusus markdown yang tidak didukung PDF standar
-        clean_line = line.replace('**', '').replace('*', '').replace('`', '')
-        # Encode ke latin-1 agar tidak error saat menemui karakter khusus
+        # 1. Bersihkan simbol markdown tebal/miring
+        clean_line = line.replace('**', '').replace('*', '').replace('`', '').replace('#', '')
+        
+        # 2. ANTISIPASI EROR: Jika ada baris simbol panjang (seperti =====), potong maksimal 40 karakter agar muat di kertas
+        if len(clean_line) > 40 and len(set(clean_line.strip())) == 1:
+            clean_line = clean_line[:40]
+            
+        # 3. Encode ke latin-1 untuk menghindari karakter aneh yang tidak dikenali
         clean_line = clean_line.encode('latin-1', 'ignore').decode('latin-1')
-        pdf.multi_cell(0, 6, clean_line)
-    
-    # Menyimpan ke dalam bentuk binary stream agar bisa didownload di Streamlit
+        
+        # Jika baris kosong, beri jarak vertikal
+        if not clean_line.strip():
+            pdf.ln(4)
+        else:
+            # Menggunakan cell biasa dengan ln=True agar otomatis ganti baris dan aman dari overflow horizontal
+            pdf.cell(0, 5, clean_line, ln=True)
+            
     return pdf.output()
 
 # Tampilan CSS Modern
@@ -103,7 +114,6 @@ try:
             if st.button("🚀 Jalankan AI: Generate Bank Soal Lengkap"):
                 with st.spinner("AI sedang merumuskan Soal..."):
                     try:
-                        # PROMPT DIUBAH AGAR KUNCI JAWABAN DIPISAH DI PALING BAWAH
                         prompt = (
                             f"Berdasarkan materi buku SD kelas 5 ini, buatkan bank soal lengkap dengan rincian berikut.\n\n"
                             f"ATURAN FORMAT STRUKTUR DOKUMEN:\n"
