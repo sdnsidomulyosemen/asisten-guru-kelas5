@@ -3,12 +3,32 @@ import pypdf
 import io
 import google.generativeai as genai
 from google.api_core.exceptions import ResourceExhausted
+from fpdf import FPDF
 
 st.set_page_config(
     page_title="Asisten Guru Kelas 5 SD - Otomatis AI",
     page_icon="🎒",
     layout="wide"
 )
+
+# Fungsi pembantu untuk membuat PDF yang mendukung karakter teks umum
+def buat_pdf(teks_konten, nama_file_pdf):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.set_font("Arial", size=11)
+    
+    # Memisahkan teks per baris
+    lines = teks_konten.split('\n')
+    for line in lines:
+        # Membersihkan karakter khusus markdown yang tidak didukung PDF standar
+        clean_line = line.replace('**', '').replace('*', '').replace('`', '')
+        # Encode ke latin-1 agar tidak error saat menemui karakter khusus
+        clean_line = clean_line.encode('latin-1', 'ignore').decode('latin-1')
+        pdf.multi_cell(0, 6, clean_line)
+    
+    # Menyimpan ke dalam bentuk binary stream agar bisa didownload di Streamlit
+    return pdf.output()
 
 # Tampilan CSS Modern
 st.markdown("""
@@ -32,7 +52,6 @@ st.sidebar.info(
 
 # MENGAMBIL API KEY SECARA OTOMATIS DAN RAHASIA DARI SERVER STREAMLIT
 try:
-    # Mengambil kunci dari pengaturan rahasia Streamlit Cloud
     api_key = st.secrets["GEMINI_API_KEY"]
     genai.configure(api_key=api_key)
     model = genai.GenerativeModel('gemini-2.5-flash')
@@ -58,7 +77,7 @@ try:
         # MENU UTAMA TAB
         tab_summary, tab_quiz, tab_remedial = st.tabs([
             "📌 1. Hasil Rangkuman Per BAB", 
-            "📝 2. Bank Soal Otomatis (30 PG, 10 Isian, 5 Uraian)", 
+            "📝 2. Bank Soal Otomatis (Kunci Jawaban di Bawah)", 
             "🎯 3. Paket Remedial & Pengayaan"
         ])
         
@@ -68,23 +87,39 @@ try:
             if st.button("✨ Jalankan AI: Buat Rangkuman per BAB"):
                 with st.spinner("AI sedang membedah materi dan menyusun rangkuman..."):
                     try:
-                        prompt = f"Berdasarkan materi buku pelajaran SD kelas 5 berikut, pisahkan isi materi menjadi BAB-BAB yang jelas dan buatkan rangkuman esensial yang mudah dipahami anak SD untuk masing-masing BAB tersebut:\n\n{full_text[:30000]}"
+                        prompt = f"Berdasarkan materi buku pelajaran SD kelas 5 berikut, pisahkan isi materi menjadi BAB-BAB yang jelas dan buatkan rangkuman esensial yang mudah dipahami anak SD untuk masing-masing BAB tersebut:\n\n{full_text[:120000]}"
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
-                        st.download_button("📥 Download Hasil Rangkuman (.txt)", response.text, file_name="Rangkuman_Buku_Kelas5.txt")
+                        
+                        # Tombol Download PDF
+                        pdf_data = buat_pdf(response.text, "Rangkuman_Buku_Kelas5.pdf")
+                        st.download_button("📥 Download Hasil Rangkuman (PDF)", data=pdf_data, file_name="Rangkuman_Buku_Kelas5.pdf", mime="application/pdf")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
-        # TAB 2: BANK SOAL
+        # TAB 2: BANK SOAL (KUNCI DI BAWAH)
         with tab_quiz:
             st.markdown('<div class="section-header">📝 Pembuatan Bank Soal Otomatis</div>', unsafe_allow_html=True)
             if st.button("🚀 Jalankan AI: Generate Bank Soal Lengkap"):
-                with st.spinner("AI sedang merumuskan 30 Soal PG, 10 Isian, dan 5 Uraian..."):
+                with st.spinner("AI sedang merumuskan Soal..."):
                     try:
-                        prompt = f"Berdasarkan materi buku SD kelas 5 ini, buatkan bank soal lengkap dengan rincian: 30 soal pilihan ganda (beserta pilihan A,B,C,D dan kunci jawaban), 10 soal isian singkat (beserta kunci jawaban), dan 5 soal uraian/essai (beserta pedoman penskoran guru). Sesuaikan bahasanya untuk anak kelas 5 SD:\n\n{full_text[:30000]}"
+                        # PROMPT DIUBAH AGAR KUNCI JAWABAN DIPISAH DI PALING BAWAH
+                        prompt = (
+                            f"Berdasarkan materi buku SD kelas 5 ini, buatkan bank soal lengkap dengan rincian berikut.\n\n"
+                            f"ATURAN FORMAT STRUKTUR DOKUMEN:\n"
+                            f"1. Bagian Pertama: Tuliskan terlebih dahulu semua soal yang terdiri dari 30 soal pilihan ganda (beserta pilihan A,B,C,D), "
+                            f"10 soal isian singkat, dan 5 soal uraian/essai beserta pedoman penskoran guru. "
+                            f"Jangan selipkan jawaban apapun di bagian soal ini.\n"
+                            f"2. Bagian Kedua (Paling Bawah Dokumen): Buat pembatas bertuliskan '=== KUNCI JAWABAN ==='. "
+                            f"Lalu tampilkan semua kunci jawaban lengkap secara berurutan mulai dari kunci jawaban pilihan ganda, isian singkat, hingga uraian.\n\n"
+                            f"Sesuaikan bahasanya untuk anak kelas 5 SD:\n\n{full_text[:120000]}"
+                        )
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
-                        st.download_button("📥 Download Bank Soal Lengkap (.txt)", response.text, file_name="Bank_Soal_Lengkap_Kelas5.txt")
+                        
+                        # Tombol Download PDF
+                        pdf_data = buat_pdf(response.text, "Bank_Soal_Lengkap_Kelas5.pdf")
+                        st.download_button("📥 Download Bank Soal Lengkap (PDF)", data=pdf_data, file_name="Bank_Soal_Lengkap_Kelas5.pdf", mime="application/pdf")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
 
@@ -94,10 +129,13 @@ try:
             if st.button("🔍 Jalankan AI: Buat Soal Remedial & Pengayaan"):
                 with st.spinner("AI sedang merancang program diferensiasi..."):
                     try:
-                        prompt = f"Berdasarkan materi buku SD kelas 5 ini, buatkan referensi soal program remedial (soal pemahaman dasar/mudah) dan soal program pengayaan (soal tantangan bernalar tinggi/HOTS) masing-masing minimal 5 soal untuk kebutuhan remedial dan pengayaan siswa kelas 5 SD:\n\n{full_text[:30000]}"
+                        prompt = f"Berdasarkan materi buku SD kelas 5 ini, buatkan referensi soal program remedial (soal pemahaman dasar/mudah) dan soal program pengayaan (soal tantangan bernalar tinggi/HOTS) masing-masing minimal 5 soal untuk kebutuhan remedial dan pengayaan siswa kelas 5 SD. Berikan kunci jawaban di bagian paling bawah setelah semua soal selesai dibuat:\n\n{full_text[:120000]}"
                         response = model.generate_content(prompt)
                         st.markdown(f'<div class="card">{response.text}</div>', unsafe_allow_html=True)
-                        st.download_button("📥 Download Paket Remedial Pengayaan (.txt)", response.text, file_name="Remedial_Pengayaan_Kelas5.txt")
+                        
+                        # Tombol Download PDF
+                        pdf_data = buat_pdf(response.text, "Remedial_Pengayaan_Kelas5.pdf")
+                        st.download_button("📥 Download Paket Remedial Pengayaan (PDF)", data=pdf_data, file_name="Remedial_Pengayaan_Kelas5.pdf", mime="application/pdf")
                     except ResourceExhausted:
                         st.error("⏳ Server Google sedang sibuk atau kuota gratis menit ini habis. Mohon tunggu sekitar 1 menit sebelum mengklik tombol ini lagi.")
     else:
